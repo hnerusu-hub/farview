@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Farview</title>
+<style>
+body{margin:0;background:#0b1a30;color:#eef3fa;font:16px/1.5 system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:24px}
+input,select,button{font:inherit;padding:9px 12px;border-radius:8px;border:1px solid #35507a;background:#122646;color:inherit}
+form,.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}form input{flex:1}
+#list{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+article{background:#122646;border-radius:12px;padding:14px}
+small{color:#9fb4d4}
+</style></head><body><main>
+<h1>farview</h1><p>Find where to go from modeled fares and climate. Prices are not live.</p>
+<form id="ask"><input id="q" placeholder="Warm places under $600 in March" required><button>Ask</button></form>
+<div class="row">
+<select id="month" aria-label="Month"></select>
+<select id="region" aria-label="Region"><option value="any">All regions</option><option>Europe</option><option>Asia</option><option>Americas</option><option>Africa</option><option>Oceania</option></select>
+<input id="maxFare" type="number" min="0" placeholder="Max fare $">
+<input id="minTemp" type="number" placeholder="Min °C">
+</div>
+<p id="status" aria-live="polite"></p><div id="list"></div>
+</main>
+<script type="module">
+import { DESTINATIONS } from "./data.js";
+import { search, parseLocally } from "./query.js";
+const $ = (id) => document.getElementById(id), ids = ["month","region","maxFare","minTemp"];
+"January February March April May June July August September October November December".split(" ")
+  .forEach((m, i) => $("month").add(new Option(m, i + 1)));
+$("month").value = 3;
+function render(note = "") {
+  const rows = search(DESTINATIONS, Object.fromEntries(ids.map((i) => [i, $(i).value])));
+  $("status").textContent = `${rows.length} matches. ${note}`;
+  $("list").innerHTML = rows.map((d) => `<article><small>${d.country} · score ${d.score}</small><h3>${d.name}</h3><p>${d.blurb}</p><b>$${d.price}</b> · ${d.degrees}°C</article>`).join("");
+}
+ids.forEach((i) => ($(i).oninput = () => render()));
+$("ask").onsubmit = async (e) => {
+  e.preventDefault();
+  let f, note = "Filters by Claude.";
+  try {
+    const r = await fetch("ask", { method: "POST", body: JSON.stringify({ question: $("q").value }) });
+    if (!r.ok) throw 0;
+    f = await r.json();
+  } catch {
+    f = parseLocally($("q").value); note = "Filters by basic keyword matching.";
+  }
+  ids.forEach((i) => ($(i).value = f[i] == null || f[i] === -99 || (i === "maxFare" && !f[i]) ? "" : f[i]));
+  render(note);
+};
+render();
+</script></body></html>
