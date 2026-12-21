@@ -1,1 +1,0 @@
-{"name":"farview","type":"module","scripts":{"start":"node server.js","test":"node --test"}}
