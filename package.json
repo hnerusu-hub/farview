@@ -1,0 +1,1 @@
+{"name":"farview","type":"module","scripts":{"start":"node --disable-warning=ExperimentalWarning server.js","build-db":"node --disable-warning=ExperimentalWarning build-db.mjs","test":"node --test --disable-warning=ExperimentalWarning"}}
